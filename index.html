@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Xoay Rubik Săn Key</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; }
+    body { background: #0b0f19; color: #f1f5f9; min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 20px 14px; }
+    #fx { position: fixed; inset: 0; pointer-events: none; z-index: 50; }
+    .top { width: 100%; max-width: 560px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    h1 { font-size: 1.35rem; background: linear-gradient(90deg, #38bdf8, #f472b6, #facc15); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .btn-ico { background: #131b2e; border: 1px solid #263352; color: #fff; width: 40px; height: 40px; border-radius: 10px; cursor: pointer; font-size: 1.1rem; }
+    .card { width: 100%; max-width: 560px; background: #131b2e; border: 1px solid #263352; border-radius: 18px; padding: 24px 16px; display: flex; flex-direction: column; align-items: center; }
+    .badge { font-size: .85rem; color: #38bdf8; background: rgba(56,189,248,.12); border: 1px solid rgba(56,189,248,.35); padding: 5px 14px; border-radius: 99px; margin-bottom: 20px; }
+
+    /* Rubik 3D */
+    .scene { width: 190px; height: 190px; perspective: 700px; margin: 14px 0 32px; }
+    .cube { width: 100%; height: 100%; position: relative; transform-style: preserve-3d; transform: rotateX(-22deg) rotateY(32deg); transition: transform 2.2s cubic-bezier(.15,.85,.2,1); }
+    .face { position: absolute; width: 190px; height: 190px; display: grid; grid-template-columns: repeat(3,1fr); gap: 5px; padding: 5px; background: #090d16; border: 3px solid #090d16; border-radius: 12px; }
+    .tile { border-radius: 6px; display: grid; place-items: center; font-weight: 800; font-size: .68rem; color: rgba(0,0,0,.75); box-shadow: inset 0 2px 4px rgba(255,255,255,.35); text-align: center; }
+    .tile.main { font-size: .82rem; font-weight: 900; color: #0b0f19; border: 2px solid rgba(0,0,0,.35); }
+    .front  { transform: translateZ(95px); }
+    .back   { transform: rotateY(180deg) translateZ(95px); }
+    .right  { transform: rotateY(90deg) translateZ(95px); }
+    .left   { transform: rotateY(-90deg) translateZ(95px); }
+    .top    { transform: rotateX(90deg) translateZ(95px); }
+    .bottom { transform: rotateX(-90deg) translateZ(95px); }
+
+    .spin { background: linear-gradient(135deg, #2563eb, #06b6d4); color: #fff; border: none; padding: 13px 38px; border-radius: 12px; font-weight: 700; font-size: 1rem; cursor: pointer; }
+    .spin:disabled { opacity: .5; cursor: not-allowed; }
+    .res { margin-top: 18px; width: 100%; max-width: 360px; padding: 12px; border-radius: 12px; background: #0b0f19; border: 1px dashed #263352; text-align: center; font-size: 1.25rem; font-weight: 800; }
+.hist { width: 100%; max-width: 560px; margin-top: 16px; background: #131b2e; border: 1px solid #263352; border-radius: 14px; padding: 14px; }
+    .hist-h { display: flex; justify-content: space-between; margin-bottom: 10px; font-size: .9rem; }
+    .link { background: none; border: none; color: #94a3b8; cursor: pointer; text-decoration: underline; font-size: .8rem; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip { padding: 4px 10px; border-radius: 8px; font-size: .78rem; font-weight: 700; background: #0b0f19; border: 1px solid; }
+
+    .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,.78); display: none; place-items: center; padding: 16px; z-index: 99; }
+    .modal-bg.open { display: grid; }
+    .modal { width: 100%; max-width: 420px; background: #131b2e; border: 1px solid #263352; border-radius: 16px; padding: 18px; }
+    .row { display: flex; gap: 8px; margin: 12px 0; }
+    input, select { background: #0b0f19; border: 1px solid #263352; color: #fff; padding: 8px 10px; border-radius: 8px; }
+    input { width: 90px; } select { flex: 1; }
+    .btn-s { background: #38bdf8; color: #0b0f19; border: none; padding: 0 14px; border-radius: 8px; font-weight: 700; cursor: pointer; }
+    .btn-d { background: rgba(239,68,68,.15); color: #f87171; border: 1px solid rgba(239,68,68,.4); padding: 4px 8px; border-radius: 6px; cursor: pointer; font-size: .75rem; }
+    .rule { display: flex; justify-content: space-between; align-items: center; background: #0b0f19; border: 1px solid #263352; padding: 8px 10px; border-radius: 8px; margin-bottom: 6px; font-size: .85rem; }
+  </style>
+</head>
+<body>
+  <canvas id="fx"></canvas>
+  <header class="top">
+    <div><h1>Xoay Rubik Săn Key</h1><small style="color:#94a3b8">1 key • 2 key • 5 key • Nịt</small></div>
+    <button class="btn-ico" id="openCfg">⚙️</button>
+  </header>
+
+  <main class="card">
+    <div class="badge">Lượt tiếp theo: #<span id="nextT">1</span></div>
+    <div class="scene"><div class="cube" id="cube"></div></div>
+    <button class="spin" id="spinBtn">XOAY RUBIK NGAY</button>
+    <div class="res" id="res">—</div>
+  </main>
+
+  <section class="hist">
+    <div class="hist-h"><b>Lịch sử (<span id="hCnt">0</span>)</b><button class="link" id="resetBtn">Reset</button></div>
+    <div class="chips" id="hList"></div>
+  </section>
+
+  <div class="modal-bg" id="mBg">
+    <div class="modal">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <b>⚙️ Cài đặt kết quả theo lượt</b>
+        <button class="btn-ico" id="closeCfg" style="width:30px;height:30px;font-size:.9rem">✕</button>
+      </div>
+      <div class="row">
+        <input type="number" id="rTurn" min="1" placeholder="Lượt" />
+        <select id="rOut">
+          <option value="1 key">1 key</option>
+          <option value="2 key">2 key</option>
+          <option value="5 key">5 key</option>
+          <option value="nịt">Nịt</option>
+</select>
+        <button class="btn-s" id="addR">Lưu</button>
+      </div>
+      <div id="rList"></div>
+      <button class="btn-d" id="clrR" style="margin-top:8px">Xóa toàn bộ kịch bản</button>
+    </div>
+  </div>
+<script>
+    const $ = id => document.getElementById(id);
+    const OUT = [
+      { id: '1 key', t: '1 KEY', c: '#38bdf8', bg: '#3b82f6', rx: 0,   ry: 0,    f: 'front'  },
+      { id: '2 key', t: '2 KEY', c: '#4ade80', bg: '#22c55e', rx: 0,   ry: -90,  f: 'right'  },
+      { id: '5 key', t: '5 KEY', c: '#facc15', bg: '#eab308', rx: -90, ry: 0,    f: 'top'    },
+      { id: 'nịt',   t: 'NỊT',   c: '#94a3b8', bg: '#e2e8f0', rx: 0,   ry: 180,  f: 'back'   }
+    ];
+    const EXTRA = [
+      { f: 'left',   bg: '#f97316', t: '1 KEY', sub: '🎁' },
+      { f: 'bottom', bg: '#ef4444', t: '5 KEY', sub: '🔥' }
+    ];
+
+    // Dựng 6 mặt Rubik có in phần thưởng trên cả ô giữa lẫn các ô xung quanh
+    [...OUT.map(o => ({ f: o.f, bg: o.bg, t: o.t, sub: o.id === 'nịt' ? '💨' : '🔑' })), ...EXTRA].forEach(cfg => {
+      const face = document.createElement('div');
+      face.className = `face ${cfg.f}`;
+      for (let i = 0; i < 9; i++) {
+        const d = document.createElement('div');
+        d.className = i === 4 ? 'tile main' : 'tile';
+        d.style.background = cfg.bg;
+        d.textContent = i === 4 ? cfg.t : (i % 2 === 0 ? cfg.sub : cfg.t);
+        face.appendChild(d);
+      }
+      $('cube').appendChild(face);
+    });
+
+    let turn = +localStorage.getItem('rk_t') || 0;
+    let hist = JSON.parse(localStorage.getItem('rk_h') || '[]');
+    let rules = JSON.parse(localStorage.getItem('rk_r') || '{}');
+    let busy = false;
+
+    const save = () => {
+      localStorage.setItem('rk_t', turn);
+      localStorage.setItem('rk_h', JSON.stringify(hist));
+      localStorage.setItem('rk_r', JSON.stringify(rules));
+    };
+
+    const beep = (f, d, type = 'sine') => {
+      try {
+        const ctx = new AudioContext(), o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = type; o.frequency.value = f; g.gain.value = 0.08;
+        o.connect(g); g.connect(ctx.destination); o.start();
+        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + d); o.stop(ctx.currentTime + d);
+      } catch {}
+    };
+
+    const cv = $('fx'), cx = cv.getContext('2d'); let ps = [];
+    const sz = () => { cv.width = innerWidth; cv.height = innerHeight; }; addEventListener('resize', sz); sz();
+    const boom = () => {
+      for (let i = 0; i < 55; i++) ps.push({ x: cv.width/2, y: cv.height/2, vx: (Math.random()-.5)*13, vy: (Math.random()-.8)*13, c: ['#38bdf8','#4ade80','#facc15','#f472b6'][i%4], l: 75 });
+      const tick = () => {
+        cx.clearRect(0,0,cv.width,cv.height);
+        ps = ps.filter(p => p.l-- > 0);
+        ps.forEach(p => { p.x += p.vx; p.y += p.vy; p.vy += .3; cx.fillStyle = p.c; cx.globalAlpha = p.l/75; cx.fillRect(p.x,p.y,6,6); });
+        if (ps.length) requestAnimationFrame(tick);
+      }; tick();
+    };
+
+    const render = () => {
+      $('nextT').textContent = turn + 1;
+      $('hCnt').textContent = hist.length;
+      $('hList').innerHTML = hist.length
+? hist.slice().reverse().map(i => { const m = OUT.find(o => o.id === i.o) || OUT[3]; return `<span class="chip" style="color:${m.c};border-color:${m.c}">#${i.t}: ${m.t}</span>`; }).join('')
+        : '<small style="color:#94a3b8">Chưa có lượt nào.</small>';
+    };
+
+    const renderRules = () => {
+      const ks = Object.keys(rules).map(Number).sort((a,b) => a-b);
+      $('rList').innerHTML = ks.length
+        ? ks.map(k => `<div class="rule"><span>Lượt <b>#${k}</b> → <b>${rules[k].toUpperCase()}</b></span><button class="btn-d" onclick="delR(${k})">Xóa</button></div>`).join('')
+        : '<small style="color:#94a3b8">Chưa cài đặt (xoay ngẫu nhiên).</small>';
+    };
+    window.delR = k => { delete rules[k]; save(); renderRules(); };
+
+    $('spinBtn').onclick = () => {
+      if (busy) return; busy = true; $('spinBtn').disabled = true;
+      const t = turn + 1;
+      const pick = rules[t] ? (OUT.find(o => o.id === rules[t]) || OUT[3]) : OUT[Math.floor(Math.random() * OUT.length)];
+      const rx = 360 * (3 + Math.floor(Math.random() * 2)) + pick.rx;
+      const ry = 360 * (4 + Math.floor(Math.random() * 2)) + pick.ry;
+      $('cube').style.transform = `rotateX(${rx}deg) rotateY(${ry}deg)`;
+      $('res').textContent = 'Đang xoay...'; $('res').style.color = '#94a3b8'; beep(320, .15, 'triangle');
+
+      setTimeout(() => {
+        turn = t; hist.push({ t, o: pick.id }); save(); render();
+        $('res').textContent = pick.id === 'nịt' ? 'CHÚC MAY MẮN: NỊT' : `TRÚNG: ${pick.t}`;
+        $('res').style.color = $('res').style.borderColor = pick.c;
+        if (pick.id === 'nịt') beep(180, .3, 'sawtooth'); else { beep(640, .2); boom(); }
+        setTimeout(() => {
+          $('cube').style.transition = 'none';
+          $('cube').style.transform = `rotateX(${pick.rx}deg) rotateY(${pick.ry}deg)`;
+          void $('cube').offsetWidth;
+          $('cube').style.transition = 'transform 2.2s cubic-bezier(.15,.85,.2,1)';
+          busy = false; $('spinBtn').disabled = false;
+        }, 120);
+      }, 2200);
+    };
+
+    $('resetBtn').onclick = () => { if (!busy) { turn = 0; hist = []; save(); render(); $('res').textContent = '—'; $('res').style.color = '#f1f5f9'; $('res').style.borderColor = '#263352'; } };
+    $('openCfg').onclick = () => { $('rTurn').value = turn + 1; renderRules(); $('mBg').classList.add('open'); };
+    $('closeCfg').onclick = () => $('mBg').classList.remove('open');
+    $('mBg').onclick = e => { if (e.target === $('mBg')) $('mBg').classList.remove('open'); };
+    $('addR').onclick = () => { const t = +$('rTurn').value; if (t > 0) { rules[t] = $('rOut').value; save(); renderRules(); $('rTurn').value = t + 1; } };
+    $('clrR').onclick = () => { rules = {}; save(); renderRules(); };
+    render();
+  </script>
+</body>
+</html>
